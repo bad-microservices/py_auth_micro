@@ -71,6 +71,7 @@ class User(Model):
         description="When was the user modified",
     )
     groups = ManyToManyField(
+        to="models.group",
         model_name="models.Group",
         through="usergroup",
         related_name="users",
