@@ -1,6 +1,10 @@
 Changelog
 =============
 
+0.2.7
+------
+* Typo in Model Name
+
 0.2.6
 ------
 * Upsie i messed up, `to` replaces `model_name` which i forgot
