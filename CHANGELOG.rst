@@ -1,6 +1,10 @@
 Changelog
 =============
 
+0.2.6
+------
+* Upsie i messed up, `to` replaces `model_name` which i forgot
+
 0.2.5
 ------
 * Updated User Relation to groups for newer tortoise version

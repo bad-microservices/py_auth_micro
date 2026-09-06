@@ -72,7 +72,6 @@ class User(Model):
     )
     groups = ManyToManyField(
         to="models.group",
-        model_name="models.Group",
         through="usergroup",
         related_name="users",
         forward_key="username",
