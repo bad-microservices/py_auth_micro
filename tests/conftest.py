@@ -3,7 +3,7 @@ import asyncio
 import pytest_asyncio
 
 from tortoise import Tortoise
-from tortoise.contrib.test import getDBConfig
+from tortoise.contrib.test import tortoise_test_context
 from jwt_helper import JWTValidator, Issuer, SignMethod, JWTEncoder
 
 from py_auth_micro.Config import AppConfig
@@ -17,15 +17,17 @@ def blub(loop: asyncio.AbstractEventLoop):
         loop.run_until_complete(Tortoise.close_connections())
 
 
-@pytest_asyncio.fixture(scope="function", loop_scope="function")
-async def initialize_tests(request):
-    config = getDBConfig(app_label="models", modules=["py_auth_micro.Models"])
-    loop = asyncio.get_event_loop()
+@pytest_asyncio.fixture
+async def initialize_tests():
+    async with tortoise_test_context(
+        ["py_auth_micro.Models"],
+        connection_label="models",
+        app_label="models",
+    ) as ctx:
+        await ctx.generate_schemas(True)
+        yield ctx
 
-    await Tortoise.init(config)
-    await Tortoise.generate_schemas(safe=False)
 
-    request.addfinalizer(lambda: blub(loop))
 
 
 @pytest.fixture

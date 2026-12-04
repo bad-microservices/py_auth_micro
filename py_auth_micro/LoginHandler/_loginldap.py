@@ -1,8 +1,6 @@
-try:
-    import ldap  # type: ignore
-except ImportError:
-    pass
+import ldap3
 import logging
+import traceback
 
 from ._loginbaseclass import LoginBaseClass
 from ..Config import LDAPConfig
@@ -45,9 +43,11 @@ class LoginLDAP(LoginBaseClass):
 
         try:
             ldaphelper = LDAPHelper(self.ldap_config, self.username, self.password)
-        except ldap.INVALID_CREDENTIALS:
+        except Exception as exc:
+            traceback.print_exception(exc)
             logger.debug(f"invalid credentials for {self.username}")
             return False
+        print("bind war erfolgreich")
 
         if ldaphelper.login():
             await self._sync_groups(ldaphelper)

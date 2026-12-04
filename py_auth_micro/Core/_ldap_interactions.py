@@ -1,10 +1,7 @@
 from dataclasses import dataclass
 
 
-try:
-    import ldap  # type: ignore
-except ImportError:
-    print("cant import python-ldap\nldap connection won't work")
+import ldap3
 
 from ..Config import LDAPConfig
 
@@ -35,27 +32,47 @@ class LDAPHelper:
         return self._userinfo["email"]
 
     def _get_user_info(self):
-        connection_handler = _ConnectionHandler(
-            self.config, self.username, self.password
+        server = ldap3.Server(self.config.address, use_ssl=self.config.use_ssl)
+        conn = ldap3.Connection(
+            server,
+            f"…{self.config.domain}\\{self.username}",
+            self.password,
+            authentication="NTLM",
+            client_strategy="SAFE_SYNC",
         )
-        with connection_handler as ldap_connection:
-            userfilter = f"(&(objectClass=user)(sAMAccountName={self.username}))"
-            _, data = ldap_connection.search_s(
-                self.config.base_dn, ldap.SCOPE_SUBTREE, userfilter, None
-            )[0]  # type: ignore
-            groups_raw = data["memberOf"]
-            groups = []
-            for group in groups_raw:
-                group = group.decode("utf-8")
-                group = group[group.index("CN=") + 3 : group.index(",")]
-                groups.append(group)
+        login_correct = conn.bind()
+        if not login_correct:
+            raise ValueError("could not bind with provided data")
 
-        mail = data.get("mail", None)
+        status, _result, response, _ = conn.search(
+            "dc=swsad,dc=local",
+            f"(&(objectClass=user)(sAMAccountName={self.username}))",
+            "SUBTREE",
+            attributes=["memberOf", "mail"],
+        )
+
+        if not status:
+            raise ValueError("Abfrage war nicht erfolgreich")
+
+        found_entry = None
+        for entry in response:
+            if entry.get("type", None) == "searchResEntry":
+                found_entry = entry
+
+        if found_entry is None:
+            raise ValueError("Kein Eintrag gefunden")
+
+        groups = []
+        raw_groups = found_entry.get("attributes", {}).get("memberOf", [])
+
+        for group in raw_groups:
+            group = group[group.index("CN=") + 3 : group.index(",")]
+            groups.append(group)
+
+        mail = found_entry.get("attributes", {}).get("mail", None)
         if mail is not None:
             if isinstance(mail, list):
                 mail = mail[0]
-            if isinstance(mail, bytes):
-                mail = mail.decode("utf-8")
 
         self._userinfo = {"groups": groups, "email": mail}
 
@@ -90,31 +107,3 @@ class LDAPHelper:
             return True
 
         return False
-
-
-class _ConnectionHandler:
-    config: LDAPConfig
-    conn = None
-
-    def __init__(self, ldap_config: LDAPConfig, username: str, password: str):
-        self.config = ldap_config
-        self.username = username
-        self.password = password
-
-    def __enter__(self):
-        self.conn = ldap.initialize(self.config.address)
-        self.conn.protocol_version = 3
-        self.conn.set_option(ldap.OPT_REFERRALS, 0)
-        # if a ca_file is specified create an tls context for ldaps
-        if self.config.ca_file is not None:
-            self.conn.set_option(ldap.OPT_X_TLS_CACERTFILE, self.config.ca_file)
-            self.conn.set_option(ldap.OPT_X_TLS_NEWCTX, 0)
-
-        username = f"{self.config.domain}\\{self.username}"
-        self.conn.simple_bind_s(username, self.password)
-
-        return self.conn
-
-    def __exit__(self, *args):
-        if self.conn is not None:
-            self.conn.unbind_s()

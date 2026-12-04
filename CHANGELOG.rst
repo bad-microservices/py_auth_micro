@@ -1,6 +1,11 @@
 Changelog
 =============
 
+0.3.0
+------
+* switched `python-ldap` to `ldap3` so we don't need any weird ldap dependencys
+* pinned `asyncmy` to version `0.2.18` since `0.2.19` does not work work with tortoise as of now
+
 0.2.7
 ------
 * Typo in Model Name

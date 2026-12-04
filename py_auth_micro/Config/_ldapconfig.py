@@ -14,7 +14,8 @@ class LDAPConfig:
         ca_file (str, optional): Path to the CA File used for ldaps. Defaults to :code:`None`.
     """
 
-    address: str = "ldap://127.0.0.1:389"
+    address: str = "127.0.0.1"
+    use_ssl: bool = False
     base_dn: str = "ou=User,dc=ad,dc=local"
     group: str = "allowed_to_login"
     groups_prefix: str = "API_PERM"

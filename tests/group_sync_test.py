@@ -1,5 +1,8 @@
 import pytest
+import bcrypt
 from py_auth_micro.Models import Group, User
+from py_auth_micro.Core import AuthSource
+from py_auth_micro import LoginHandler
 
 
 @pytest.mark.asyncio
@@ -23,3 +26,12 @@ class TestGroupWorkflow:
         groups = await Group.all().values_list("name", flat=True)
         assert groups == add_groups
         assert await user.groups == await Group.all()
+
+
+    async def test_user_login(self, initialize_tests):
+        salt = bcrypt.gensalt()
+        hash = bcrypt.hashpw(b"Testpw", salt)
+        blub = await User.create(username="Testuser", password_hash = hash, auth_type = AuthSource.LOCAL, email="test@test.com", activated=True)
+        blub.save()
+        lh = await LoginHandler.login("Testuser","Testpw")
+        assert lh == blub
