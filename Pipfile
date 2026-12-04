@@ -7,7 +7,7 @@ name = "pypi"
 tortoise-orm = {extras = ["asyncmy"], version = "*"}
 bcrypt = "*"
 jwt_helper = ">=0.0.7"
-asnycmy = "==0.2.18"
+asyncmy = "==0.2.18"
 
 [dev-packages]
 sphinxcontrib-napoleon = "*"
